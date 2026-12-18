@@ -54,13 +54,39 @@ The data comes from **MedBFM**, the Mediterranean Sea biogeochemistry model run 
 
 | Setting | Value |
 |---|---|
-| Period | 2015, weekly (52 samples) |
+| Period | 2015, weekly snapshots (`dataset.py` skips four of them) |
 | Region | Latitude 36°–39°, longitude 2°–5° (between North Africa and the Balearic Islands) |
 | Depth | 0–590 m |
 | Resolution | 12 km horizontal, 20 m vertical |
 | Train / validation split | 80% / 20% (random) |
 
-<!-- TODO: describe the expected file format/folder layout that dataset.py (SEADataset) reads -->
+### Expected data layout
+
+`SEADataset` (in `dataset.py`) reads one PyTorch tensor file per weekly snapshot. It looks for them **relative to the folder you run the script from**:
+
+```
+tensor/(12, 12, 20)/model2015/
+├── datetime_2015.1.pt
+├── datetime_2015.2.pt
+└── ...
+```
+
+Each `.pt` file holds a tensor of shape `(1, 8, D, H, W)`. The 8 channels are, in order (0-indexed):
+
+| Index | Variable | Role |
+|---|---|---|
+| 0 | Temperature | input |
+| 1 | Salinity | input |
+| 2 | Oxygen | input |
+| 3 | Chlorophyll-a (CHLA) | target option |
+| 4 | Net Primary Production (NPP) | target option |
+| 5 | Phosphate (N1P) | target option |
+| 6 | Nitrate (N3N) | target option |
+| 7 | Medium Particulate Carbon (R6C) | target option |
+
+**Preprocessing in `dataset.py`:** the last depth level is dropped, the edge columns are trimmed, each channel is normalised with its mean and standard deviation over all snapshots, and the volume is cropped to 30 × 30 × 30. The model input is channels 0–2 (`3 × 30 × 30 × 30`) and the target is one channel (`1 × 30 × 30 × 30`).
+
+**Choosing the target variable:** set `target_variable` at the top of `dataset.py` (3 = CHLA, 4 = NPP, 5 = N1P, 6 = N3N, 7 = R6C). Train one model per variable.
 
 ---
 
@@ -75,12 +101,14 @@ pip install -r requirements.txt   # TODO: add requirements.txt (torch, timm, num
 Train a model (thesis settings):
 
 ```bash
+# run from the folder that contains tensor/(12, 12, 20)/model2015/
 python main.py \
-  --data-path /path/to/medbfm/tensors \
   --epochs 2000 \
   --batch-size 5 \
   --output_dir ./output
 ```
+
+> **Note:** `dataset.py` currently reads the data from `./tensor/(12, 12, 20)/model2015/` and ignores `--data-path`.
 
 > **Note:** `main.py` rescales the learning rate by `batch_size / 512`. The thesis reports an effective starting learning rate of 1e-6. Check `--lr` before you try to reproduce the results.
 
@@ -94,6 +122,8 @@ code/
 ├── dataset.py     # SEADataset loader
 ├── engine.py      # train / evaluate loops
 ├── samplers.py
+├── mean_std_pixel.py   # per-channel mean / std for normalisation
+├── plot_tensor.py
 └── utils.py
 results/           # figures and outputs
 docs/              # thesis PDF
@@ -166,3 +196,4 @@ Full colour maps, error maps and loss curves are in the [thesis](docs/) and the 
 ## License
 
 <!-- TODO: add a LICENSE file (e.g. MIT) and check compatibility with HAT-Net/timm licences -->
+
