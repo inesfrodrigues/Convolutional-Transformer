@@ -4,8 +4,7 @@
 
 This repository contains the code and results for my MSc thesis, *Dynamic Modeling of 3-Dimensional Marine Fields: Unleashing the Power of Convolutional Transformers for Advanced Environmental Analysis* (NOVA IMS, 2023).
 
-<!-- TODO: add one target-vs-output image here, e.g. phosphate at 60 m -->
-<!-- ![Phosphate: target vs. model output](results/phosphate_target_vs_output.png) -->
+![Phosphate: target vs. model output](results/N1P/Target%20VS.%20Output/profondity_level_3.png)
 
 ---
 
